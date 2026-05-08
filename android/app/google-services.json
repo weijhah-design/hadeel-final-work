@@ -1,0 +1,96 @@
+{
+  "project_info": {
+    "project_number": "370940668623",
+    "project_id": "weijhah-4918a",
+    "storage_bucket": "weijhah-4918a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:370940668623:android:4d99b7a214c4e1ef72a5ba",
+        "android_client_info": {
+          "package_name": "com.example.flutter_weijhah_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "370940668623-294oj66vd78ug4enl2jb9uioqcg0mt0o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.flutter_weijhah_app",
+            "certificate_hash": "aeb2c6a89da07cd18e4db2a38932087045581a3c"
+          }
+        },
+        {
+          "client_id": "370940668623-hbm7amvoioh8f2mlrscq7sdesat6qpdu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzsYuBGGxRT4f2jmmxoD8W-GCFvrRIk6Q"
+        },
+        {
+          "current_key": "AIzaSyBukzt93HWLoh4Bct6a8FiOodTQup0Az_A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "370940668623-hbm7amvoioh8f2mlrscq7sdesat6qpdu.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "370940668623-tju05g856t78hmd9skrqs4rllpq5tcve.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.flutterWeijhahApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:370940668623:android:48cabdd19a899c9a72a5ba",
+        "android_client_info": {
+          "package_name": "com.weijhah.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "370940668623-hbm7amvoioh8f2mlrscq7sdesat6qpdu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzsYuBGGxRT4f2jmmxoD8W-GCFvrRIk6Q"
+        },
+        {
+          "current_key": "AIzaSyBukzt93HWLoh4Bct6a8FiOodTQup0Az_A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "370940668623-hbm7amvoioh8f2mlrscq7sdesat6qpdu.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "370940668623-tju05g856t78hmd9skrqs4rllpq5tcve.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.flutterWeijhahApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
