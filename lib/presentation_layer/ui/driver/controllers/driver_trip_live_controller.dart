@@ -437,11 +437,15 @@ class DriverTripLiveController extends ChangeNotifier {
   تهيئة الرحلة الحية عند فتح الصفحة، وتشغيل جميع العمليات
   الأولية بالتسلسل الصحيح:
   1- تحميل أيقونات الخريطة
-  2- تحميل بيانات أول محطة فعّالة + حالات المحطات + موقع السائق
+  2- تحميل phase الرحلة + حالات المحطات + موقع السائق
   3- تحميل أسماء الركاب + تحسين ترتيب المسار DVRP
-  4- بناء المسار على الخريطة
+  4- بناء المسار على الخريطة (هنا فقط يُعيَّن currentStopId عبر DVRP)
   5- حساب ETA + حفظ snapshot + تشغيل التتبع الحي
   6- تشغيل الاستماع الحي لإشارات إعادة التخطيط الخارجية
+
+  [FIX] currentStopId لا يُعيَّن هنا مطلقاً.
+  يأتي حصراً من syncCurrentTargetFromVisibleStops() داخل
+  loadCurrentRouteOnMap() بعد اكتمال DVRP.
   ======================================================================
   */
   Future<void> initialize() async {
@@ -457,17 +461,14 @@ class DriverTripLiveController extends ChangeNotifier {
 
       await Future.wait([
         stopDataFuture.then((stopData) {
-          currentStopData = stopData;
-          currentStopId = stopData['stopId'] ?? '';
-          currentStopLabel = stopData['label'] ?? '';
+          // [FIX] نستخدم getFirstActiveTripStop() لجلب phase الرحلة فقط.
+          // لا نُعيِّن currentStopId / currentStopLabel / currentStopLatLng /
+          // currentStopData هنا لأن هذه البيانات مبنية على orderBy('sequence')
+          // (ترتيب التسجيل) وليس ترتيب DVRP.
+          // سيتم تعيينها لاحقاً حصراً عبر syncCurrentTargetFromVisibleStops()
+          // داخل loadCurrentRouteOnMap() بعد اكتمال optimizeRouteStops().
           phase = stopData['stopType'] ?? 'pickup';
-
           _etaController.setPhase(phase);
-
-          final GeoPoint? geo = stopData['location'];
-          if (geo != null) {
-            currentStopLatLng = LatLng(geo.latitude, geo.longitude);
-          }
         }),
         loadTripStopStates(),
         refreshDriverLocation(),
@@ -815,6 +816,21 @@ class DriverTripLiveController extends ChangeNotifier {
         debugPrint(
           '   ${i + 1}- ${s.label} | ${s.passengerId} | ${s.stopType}',
         );
+      }
+
+      // [FIX] نحفظ الترتيب الجديد في Firestore (batch atomic).
+      // هذا يضمن أن أي مكان يقرأ orderBy('sequence') — بما فيه تطبيق
+      // الراكب — يرى نفس الترتيب الذي يسير عليه السائق فعلياً.
+      // الكتابة في الخلفية: فشلها لا يوقف الرحلة.
+      if (results.isNotEmpty) {
+        _routeOptimizerService
+            .persistOptimizedSequence(
+              tripId: tripId,
+              orderedStops: results,
+            )
+            .catchError((e) {
+          debugPrint('⚠️ [DVRP] فشل حفظ الترتيب في Firestore: $e');
+        });
       }
 
       routeOptimizationStatus = results.isEmpty

@@ -214,11 +214,11 @@ class MyApp extends StatelessWidget {
       ),
 
       // بداية التطبيق – أول صفحة تفتح للمستخدم هي شاشة الـ Splash (الشعار)
-      home: const SplashPage(),
+    //  home: const SplashPage(),
 
       // للاختبار المباشر: قم بتعليق السطر أعلاه وفعّل أحد الخيارات التالية:
-      // home: const DriverShellPage(driverId: '5B8EqiFcGUVaojcSMRx0mZf0wyu2'),
-      // home: const LoginPage(),
+       home: const DriverShellPage(driverId: '5B8EqiFcGUVaojcSMRx0mZf0wyu2'),
+      //home: const LoginPage(),
 
       routes: {
         AppRoutes.login: (_) => const LoginPage(),

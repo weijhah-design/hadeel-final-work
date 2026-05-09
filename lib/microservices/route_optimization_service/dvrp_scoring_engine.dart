@@ -304,7 +304,15 @@ class DvrpScoringEngine {
       // إذا كانت المحطة أبعد من ذلك يُخفَّض الخصم إلى 15 ثانية
       // حتى لا يتمكن راكب موثوق بعيد من تجاوز راكب أقرب منه.
       final int proximityDiff = driveSeconds - nearestDriveSeconds;
-      readinessBonus = proximityDiff <= 90 ? 40.0 : 15.0;
+
+      // [FIX] إذا كانت المحطة خارج النطاق المحلي بالكامل (فوق الحد)،
+      // نُلغي المكافأة كلياً. Cluster-First يمنع هذه المحطة من أن
+      // تكون Stop 1 أصلاً، لكن هذه طبقة أمان إضافية على مستوى الـ score.
+      if (proximityDiff > localClusterDriveThresholdSeconds) {
+        readinessBonus = 0.0;
+      } else {
+        readinessBonus = proximityDiff <= 90 ? 40.0 : 15.0;
+      }
     }
 
     /*

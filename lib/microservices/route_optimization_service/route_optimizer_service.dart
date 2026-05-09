@@ -868,6 +868,61 @@ class RouteOptimizerService {
     return finalOrder;
   }
 
+  /*
+  ======================================================================
+  الدالة: persistOptimizedSequence
+
+  [FIX] الهدف:
+  كتابة الترتيب الجديد الناتج عن DVRP إلى حقل 'sequence' لكل stop
+  في Firestore باستخدام Batch Write الذري.
+
+  لماذا هذا مهم؟
+  أي مكان يقرأ orderBy('sequence') — بما فيه تطبيق الراكب —
+  سيرى دائماً نفس الترتيب الذي يسير عليه السائق فعلياً،
+  لا الترتيب الأصلي عند التسجيل.
+
+  ضمانات السلامة:
+  - Batch atomic: إما تُكتب جميع التحديثات أو لا شيء.
+  - لا يُلمس أي حقل آخر غير 'sequence'.
+  - لا يُطلق أي listener جديد من هذا الملف.
+
+  Input:
+  - tripId: رقم الرحلة
+  - orderedStops: القائمة المرتبة من optimizeTripStops()
+
+  Output:
+  - Future<void>
+  ======================================================================
+  */
+  Future<void> persistOptimizedSequence({
+    required String tripId,
+    required List<OptimizedStopResult> orderedStops,
+  }) async {
+    if (orderedStops.isEmpty) return;
+
+    final batch = _db.batch();
+
+    for (int i = 0; i < orderedStops.length; i++) {
+      final ref = _db
+          .collection(FirestorePaths.trips)
+          .doc(tripId)
+          .collection(FirestorePaths.tripStops)
+          .doc(orderedStops[i].stopId);
+
+      // [FIX] نكتب فقط حقل 'sequence' — لا شيء آخر.
+      batch.update(ref, {'sequence': i + 1});
+    }
+
+    await batch.commit();
+
+    if (kDebugMode) {
+      debugPrint('✅ [DVRP-PERSIST] تم حفظ ترتيب ${orderedStops.length} محطة في Firestore:');
+      for (int i = 0; i < orderedStops.length; i++) {
+        debugPrint('   ${i + 1}) ${orderedStops[i].label} → sequence=${i + 1}');
+      }
+    }
+  }
+
   // ====================================================================
   // الدوال المساعدة الخاصة بـ Lookahead
   // ====================================================================

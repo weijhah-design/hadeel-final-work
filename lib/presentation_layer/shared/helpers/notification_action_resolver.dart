@@ -174,33 +174,41 @@ class NotificationActionResolver {
     required String currentUserId,
     required Map<String, dynamic> data,
   }) async {
-    final bookingId = data['bookingId'] as String? ?? '';
-    final tripId = data['tripId'] as String? ?? '';
+    final bookingId  = data['bookingId']  as String? ?? '';
+    final tripId     = data['tripId']     as String? ?? '';
     final driverName = data['driverName'] as String? ?? 'السائق';
 
-    /*
-    ====================================================================
-    لماذا نحتاج driverId؟
-    ====================================================================
+    // ── الخطوة 1: نقرأ driverId و companyId من payload الإشعار مباشرة ──
+    // Cloud Function أصبحت تُرسلهما بشكل صريح منذ الإصلاح.
+    String driverId  = data['driverId']  as String? ?? '';
+    String companyId = data['companyId'] as String? ?? '';
 
-    نافذة التقييم تحتاج driverId.
-    لكن بعض إشعارات التقييم لا تحمل driverId مباشرة.
-    لذلك نحاول جلبه من booking إذا توفر bookingId.
-
-    أبقينا هذا السلوك كما هو حتى لا نكسر المنطق الحالي.
-    */
-    String driverId = '';
-
-    if (bookingId.isNotEmpty) {
+    // ── الخطوة 2: Fallback — نجلبهما من booking/trip إن كانا فارغين ──
+    if (driverId.isEmpty || companyId.isEmpty) {
       try {
-        final bookingDoc = await FirebaseFirestore.instance
-            .collection('bookings')
-            .doc(bookingId)
-            .get();
+        // أولاً: من الحجز
+        if (bookingId.isNotEmpty) {
+          final bookingDoc = await FirebaseFirestore.instance
+              .collection('bookings')
+              .doc(bookingId)
+              .get();
+          final bd = bookingDoc.data() ?? {};
+          if (driverId.isEmpty)  driverId  = bd['driverId']  as String? ?? '';
+          if (companyId.isEmpty) companyId = bd['companyId'] as String? ?? '';
+        }
 
-        driverId = bookingDoc.data()?['driverId'] as String? ?? '';
+        // ثانياً: من الرحلة إذا لم نجد في الحجز
+        if ((driverId.isEmpty || companyId.isEmpty) && tripId.isNotEmpty) {
+          final tripDoc = await FirebaseFirestore.instance
+              .collection('trips')
+              .doc(tripId)
+              .get();
+          final td = tripDoc.data() ?? {};
+          if (driverId.isEmpty)  driverId  = td['driverId']  as String? ?? '';
+          if (companyId.isEmpty) companyId = td['companyId'] as String? ?? '';
+        }
       } catch (_) {
-        // نتجاهل الخطأ بصمت لأن النافذة قد تستمر ببعض الحالات
+        // نتجاهل الخطأ — الحقول قد تبقى فارغة والنافذة تعمل بأمان
       }
     }
 
@@ -210,19 +218,18 @@ class NotificationActionResolver {
       context: context,
       barrierDismissible: false,
       builder: (_) => TripRatingDialog(
-        bookingId: bookingId,
-        tripId: tripId,
-        driverId: driverId,
-        userId: currentUserId,
+        bookingId:  bookingId,
+        tripId:     tripId,
+        driverId:   driverId,
+        userId:     currentUserId,
         passengerId: currentUserId,
-        companyId: '',
+        companyId:  companyId,
         driverName: driverName,
         onDone: () async {
-          // بعد إتمام التقييم:
           // 1) نحذف الإشعار لأنه انتهى غرضه
           await _deleteNotification(notificationId);
 
-          // 2) نوقف حالة ratingPending إن وجد booking
+          // 2) نوقف حالة ratingPending في الحجز
           if (bookingId.isNotEmpty) {
             await FirebaseFirestore.instance
                 .collection('bookings')

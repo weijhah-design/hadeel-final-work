@@ -107,6 +107,29 @@ async function safeGetDriverNameFromTripOrBooking({ tripId, bookingAfter }) {
 }
 
 /* ======================================================================
+   Helper: safeGetDriverIdAndCompanyFromTrip
+======================================================================== */
+async function safeGetDriverIdAndCompanyFromTrip({ tripId, bookingAfter }) {
+  try {
+    let driverId = bookingAfter?.driverId || "";
+    let companyId = bookingAfter?.companyId || "";
+
+    if ((!driverId || !companyId) && tripId) {
+      const tripSnap = await db.collection("trips").doc(tripId).get();
+      if (tripSnap.exists) {
+        const tripData = tripSnap.data() || {};
+        if (!driverId) driverId = tripData.driverId || "";
+        if (!companyId) companyId = tripData.companyId || "";
+      }
+    }
+
+    return { driverId, companyId };
+  } catch (_) {
+    return { driverId: "", companyId: "" };
+  }
+}
+
+/* ======================================================================
    Helper: safeGetEtaTextForPassenger
 ======================================================================== */
 async function safeGetEtaTextForPassenger({
@@ -773,6 +796,10 @@ exports.onPassengerRideStatusChanged = onDocumentWritten(
         bookingAfter: after,
       });
 
+      // جلب driverId و companyId لربط التقييم بالسائق والشركة الصحيحين
+      const { driverId: resolvedDriverId, companyId: resolvedCompanyId } =
+        await safeGetDriverIdAndCompanyFromTrip({ tripId, bookingAfter: after });
+
       title = "وصلت لوجهتك! 🏁";
       body = `قيّم رحلتك مع ${driverName}`;
       type = "dropoffCompleted";
@@ -780,6 +807,8 @@ exports.onPassengerRideStatusChanged = onDocumentWritten(
         tripId,
         bookingId,
         driverName,
+        driverId: resolvedDriverId,
+        companyId: resolvedCompanyId,
       };
     } else if (rideStatus === "CANCELLED") {
       title = "تم إلغاء الحجز";

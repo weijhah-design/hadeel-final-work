@@ -64,36 +64,65 @@ class _TripRatingDialogState extends State<TripRatingDialog> {
         'bookingId'  : widget.bookingId,
         'tripId'     : widget.tripId,
         'driverId'   : widget.driverId,
+        'driverName' : widget.driverName,
         'passengerId': widget.passengerId,
+        'userId'     : widget.passengerId, // alias لتوافق dashboard
         'companyId'  : widget.companyId,
         'score'      : _selectedStars,
+        'rating'     : _selectedStars,    // alias لتوافق computeRatingStats
         'comment'    : '',
         'submittedAt': now,
         'createdAt'  : now,
         'updatedAt'  : now,
       });
 
-      final driverDoc = await db.collection('drivers').doc(widget.driverId).get();
-      if (driverDoc.exists) {
-        final d        = driverDoc.data() ?? {};
-        final oldAvg   = (d['ratingAverage'] as num?)?.toDouble() ?? 0.0;
-        final oldCount = (d['ratingsCount']  as num?)?.toInt()    ?? 0;
-        final newCount = oldCount + 1;
-        final newAvg   = ((oldAvg * oldCount) + _selectedStars) / newCount;
-        await db.collection('drivers').doc(widget.driverId).update({
-          'ratingAverage': double.parse(newAvg.toStringAsFixed(2)),
-          'ratingsCount' : newCount,
-          'updatedAt'    : now,
-        });
+      // تحديث متوسط تقييم السائق فقط إذا كان driverId صالحاً
+      if (widget.driverId.isNotEmpty) {
+        final driverDoc = await db.collection('drivers').doc(widget.driverId).get();
+        if (driverDoc.exists) {
+          final d        = driverDoc.data() ?? {};
+          final oldAvg   = (d['ratingAverage'] as num?)?.toDouble() ?? 0.0;
+          final oldCount = (d['ratingsCount']  as num?)?.toInt()    ?? 0;
+          final newCount = oldCount + 1;
+          final newAvg   = ((oldAvg * oldCount) + _selectedStars) / newCount;
+          await db.collection('drivers').doc(widget.driverId).update({
+            'ratingAverage': double.parse(newAvg.toStringAsFixed(2)),
+            'ratingsCount' : newCount,
+            'updatedAt'    : now,
+          });
+        }
       }
 
       final complaintText = _complaintCtrl.text.trim();
       if (complaintText.isNotEmpty) {
+        // جلب الاسم الحقيقي للراكب لعرضه في صفحة شكاوى الشركة
+        String senderName = widget.passengerId;
+        try {
+          final userDoc = await db.collection('users').doc(widget.passengerId).get();
+          if (userDoc.exists) {
+            final ud = userDoc.data() ?? {};
+            final n = ((ud['fullName'] ?? ud['name'] ?? '') as String).trim();
+            if (n.isNotEmpty) senderName = n;
+          } else {
+            final pDoc = await db.collection('passengers').doc(widget.passengerId).get();
+            if (pDoc.exists) {
+              final pd = pDoc.data() ?? {};
+              final n = ((pd['fullName'] ?? pd['name'] ?? '') as String).trim();
+              if (n.isNotEmpty) senderName = n;
+            }
+          }
+        } catch (_) {}
+
         await db.collection('complaints').add({
           'bookingId'    : widget.bookingId,
           'tripId'       : widget.tripId,
           'driverId'     : widget.driverId,
+          'driverName'   : widget.driverName,
           'passengerId'  : widget.passengerId,
+          'userId'       : widget.passengerId,
+          'senderId'     : widget.passengerId,
+          'senderName'   : senderName,
+          'senderRole'   : 'passenger',
           'companyId'    : widget.companyId,
           'complaintType': 'SERVICE',
           'description'  : complaintText,
